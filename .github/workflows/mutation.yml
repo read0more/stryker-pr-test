@@ -1,6 +1,10 @@
 name: mutation (advisory)
 on: pull_request
 
+permissions:
+  contents: read
+  pull-requests: write # PR 코멘트 작성용
+
 jobs:
   mutation:
     runs-on: ubuntu-latest
@@ -15,9 +19,23 @@ jobs:
       - name: Run Stryker (non-blocking)
         continue-on-error: true
         run: pnpm test:mutation
-      - name: Write Job Summary
+      - name: Build summary
         if: always()
-        run: node scripts/mutation-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_SERVER: ${{ github.server_url }}
+          GH_REPO: ${{ github.repository }}
+          GH_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/mutation-summary.mjs > mutation-summary.md
+      - name: Job Summary
+        if: always()
+        run: cat mutation-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: PR comment (sticky)
+        if: always()
+        continue-on-error: true
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: mutation-summary
+          path: mutation-summary.md
       - name: Upload HTML report
         if: always()
         uses: actions/upload-artifact@v4
