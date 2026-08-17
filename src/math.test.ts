@@ -14,6 +14,9 @@ describe("clamp", () => {
   it("min > max 는 던진다", () => {
     expect(() => clamp(1, 10, 0)).toThrow(RangeError);
   });
+  it("min == max 는 그 값으로 고정", () => {
+    expect(clamp(7, 5, 5)).toBe(5);
+  });
 });
 
 describe("formatPrice", () => {
